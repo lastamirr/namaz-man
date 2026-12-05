@@ -7,7 +7,7 @@
 
     <title>نماز من</title>
     <meta name="description" content="همراهی برای نظم در عبادت">
-    <meta name="theme-color" content="#0F4C5C">
+    <meta name="theme-color" content="#071923">
 
     <link rel="stylesheet" href="./style.css">
     <link rel="manifest" href="./manifest.json">
@@ -17,14 +17,22 @@
 <body>
 
     <header class="header">
-        <h1>نماز من</h1>
-        <p>همراهی برای نظم در عبادت</p>
+        <div class="header-content">
+            <div class="brand">
+                <span class="brand-mark">ن</span>
+                <div>
+                    <h1>نماز من</h1>
+                    <p>همراهی برای نظم در عبادت</p>
+                </div>
+            </div>
 
-        <p id="header-location">هنوز شهری انتخاب نشده است.</p>
-
-        <button id="open-location" type="button">
-            تنظیم اوقات شرعی
-        </button>
+            <div class="header-location">
+                <p id="header-location">هنوز شهری انتخاب نشده است.</p>
+                <button id="open-location" type="button">
+                    تنظیم اوقات شرعی
+                </button>
+            </div>
+        </div>
 
         <div class="prayer-times">
             <div class="prayer-time-card">
@@ -53,7 +61,6 @@
             </div>
         </div>
 
-        <!-- نوار آمار ماهانه -->
         <section class="monthly-strip">
             <div class="monthly-strip-info">
                 <strong id="monthly-progress">۰٪ انجام شده</strong>
@@ -70,7 +77,6 @@
 
         <!-- تنظیم اوقات شرعی -->
         <section class="location-section" id="location-panel" hidden>
-
             <h2>تنظیم اوقات شرعی</h2>
 
             <label for="province-select">استان:</label>
@@ -92,30 +98,37 @@
 
         <!-- دعاهای من -->
         <section class="dua-section">
-
-            <h2>دعاهای من</h2>
+            <div class="section-heading">
+                <span class="section-icon">✦</span>
+                <h2>دعاهای من</h2>
+            </div>
 
             <p class="dua-description">
-                دعاها و زیارت‌های مورد علاقه‌ات را اینجا پیدا کن.
+                دعاها و زیارت‌های مورد علاقه‌ات
             </p>
 
             <button id="show-duas-button" type="button">
-                مشاهده دعاهای من
+                مشاهده دعاها
             </button>
 
             <div id="dua-panel" hidden>
                 <div id="dua-list"></div>
             </div>
-
         </section>
 
-        <!-- مدیریت عبادت‌های قبلی -->
+        <!-- مدیریت عبادت‌ها -->
         <section class="qaza-section">
+            <div class="section-heading">
+                <span class="section-icon">◈</span>
+                <h2>عبادت‌های من</h2>
+            </div>
 
-            <h2>مدیریت عبادت‌های من</h2>
+            <p class="dua-description">
+                پیگیری عبادت‌های باقی‌مانده
+            </p>
 
             <button id="qaza-button" type="button">
-                مشاهده و مدیریت عبادت‌ها
+                مدیریت عبادت‌ها
             </button>
 
             <div id="qaza-panel" hidden>
@@ -190,22 +203,35 @@
                 </button>
 
                 <div id="mustahab-list"></div>
-
             </div>
         </section>
 
-        <!-- تقویم -->
+        <!-- تقویم و ثبت نمازها -->
         <section class="home-section">
 
-            <h2>تقویم و ثبت نمازها</h2>
+            <div class="calendar-heading">
+                <div>
+                    <span class="eyebrow">برنامه روزانه</span>
+                    <h2>تقویم و ثبت نمازها</h2>
+                </div>
+                <span class="calendar-symbol">◷</span>
+            </div>
 
             <section class="week-section">
-                <h2>هفته‌های این ماه</h2>
-
                 <div class="month-navigation">
-                    <button id="prev-month" type="button">ماه قبل</button>
+                    <button
+                        id="prev-month"
+                        type="button"
+                        aria-label="ماه قبل"
+                    >‹</button>
+
                     <p id="current-month"></p>
-                    <button id="next-month" type="button">ماه بعد</button>
+
+                    <button
+                        id="next-month"
+                        type="button"
+                        aria-label="ماه بعد"
+                    >›</button>
                 </div>
 
                 <div id="week-list"></div>
@@ -217,7 +243,13 @@
             </section>
 
             <section class="prayer-section">
-                <h2 id="selected-date">نمازهای امروز</h2>
+                <div class="prayer-section-heading">
+                    <div>
+                        <span class="eyebrow">گزارش روزانه</span>
+                        <h2 id="selected-date">نمازهای امروز</h2>
+                    </div>
+                </div>
+
                 <div id="prayer-list"></div>
             </section>
 

@@ -281,11 +281,11 @@ citySelect.addEventListener("change", async () => {
     await loadPrayerTimes(city, province);
 });
 
-// مخفی کردن بخش‌های انتخاب روز
+
+// تقویم ماهانه و انتخاب روز
 daySection.style.display = "none";
 prayerSection.style.display = "none";
 
-// تاریخ شمسی
 const persianCalendar = new Intl.DateTimeFormat(
     "fa-IR-u-ca-persian",
     {
@@ -338,15 +338,15 @@ function getMonthInfo(date) {
     };
 }
 
-// ماه در حال نمایش
+// ماه و روز انتخاب‌شده
 let displayedMonth = getMonthInfo(new Date()).firstDay;
-let selectedWeek = 1;
+let selectedDay = null;
 
 function getDisplayedMonthInfo() {
     return getMonthInfo(displayedMonth);
 }
 
-// نمایش عنوان ماه
+// عنوان ماه
 function updateMonthTitle() {
     document.getElementById("current-month").textContent =
         new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
@@ -355,28 +355,68 @@ function updateMonthTitle() {
         }).format(displayedMonth);
 }
 
+// تعداد نمازهای ثبت‌شده در یک روز
+function getCompletedPrayerCount(year, month, day) {
+    const saved = readStorage(`prayer-${year}-${month}-${day}`, []);
+
+    if (!Array.isArray(saved)) return 0;
+
+    return new Set(
+        saved.filter(index =>
+            Number.isInteger(index) &&
+            index >= 0 &&
+            index < prayers.length
+        )
+    ).size;
+}
+
+// به‌روزرسانی وضعیت ظاهری روز
+function updateCalendarDay(day) {
+    const info = getDisplayedMonthInfo();
+
+    const button = weekList.querySelector(
+        `.day-button[data-day="${day}"]`
+    );
+
+    if (!button) return;
+
+    const completed = getCompletedPrayerCount(
+        info.year,
+        info.month,
+        day
+    );
+
+    button.classList.toggle(
+        "completed",
+        completed === prayers.length
+    );
+
+    button.classList.toggle(
+        "partially-completed",
+        completed > 0 && completed < prayers.length
+    );
+
+    button.classList.toggle(
+        "active",
+        selectedDay === day
+    );
+}
+
 // آمار ماه جاری
 function updateMonthlyStats() {
     const info = getMonthInfo(new Date());
     let completed = 0;
 
     for (let day = 1; day <= info.days; day++) {
-        const key = `prayer-${info.year}-${info.month}-${day}`;
-        const saved = readStorage(key, []);
-
-        if (!Array.isArray(saved)) continue;
-
-        const validSaved = saved.filter(
-            index =>
-                Number.isInteger(index) &&
-                index >= 0 &&
-                index < prayers.length
+        completed += getCompletedPrayerCount(
+            info.year,
+            info.month,
+            day
         );
-
-        completed += new Set(validSaved).size;
     }
 
     const total = info.days * prayers.length;
+
     const percentage = total
         ? Math.round((completed / total) * 100)
         : 0;
@@ -388,105 +428,83 @@ function updateMonthlyStats() {
         `${percentage}%`;
 }
 
-// نام روز هفته
-function getWeekdayName(day) {
-    const info = getDisplayedMonthInfo();
-
-    const date = new Date(info.firstDay);
-    date.setDate(date.getDate() + day - 1);
-
-    return new Intl.DateTimeFormat("fa-IR", {
-        weekday: "long"
-    }).format(date);
-}
-
-// نمایش هفته‌ها
+// نمایش تمام روزهای ماه
 function showWeeks() {
     weekList.innerHTML = "";
+    weekList.classList.add("calendar-grid");
 
     const info = getDisplayedMonthInfo();
+
+    // شروع تقویم از شنبه
     const offset = (info.firstDay.getDay() + 1) % 7;
 
-    const totalWeeks = Math.ceil(
-        (info.days + offset) / 7
-    );
+    // خانه‌های خالی ابتدای ماه
+    for (let i = 0; i < offset; i++) {
+        const emptyCell = document.createElement("span");
 
-    for (let i = 1; i <= totalWeeks; i++) {
+        emptyCell.className = "calendar-empty";
+        emptyCell.setAttribute("aria-hidden", "true");
+
+        weekList.appendChild(emptyCell);
+    }
+
+    const today = getPersianDate(new Date());
+
+    const isCurrentMonth =
+        today.year === info.year &&
+        today.month === info.month;
+
+    // ساخت دایره‌های روزهای ماه
+    for (let day = 1; day <= info.days; day++) {
         const button = document.createElement("button");
 
-        button.textContent = `هفته ${i}`;
-        button.className = "week-button";
+        button.type = "button";
+        button.textContent = day.toLocaleString("fa-IR");
+        button.className = "day-button";
+        button.dataset.day = day;
 
-        if (i === selectedWeek) {
+        button.setAttribute("aria-label", `روز ${day}`);
+
+        // مشخص‌کردن امروز
+        if (isCurrentMonth && today.day === day) {
+            button.classList.add("today");
+        }
+
+        // وضعیت نمازهای ثبت‌شده
+        const completed = getCompletedPrayerCount(
+            info.year,
+            info.month,
+            day
+        );
+
+        if (completed === prayers.length) {
+            button.classList.add("completed");
+        } else if (completed > 0) {
+            button.classList.add("partially-completed");
+        }
+
+        // روز انتخاب‌شده
+        if (selectedDay === day) {
             button.classList.add("active");
         }
 
+        // انتخاب روز
         button.addEventListener("click", () => {
-            selectedWeek = i;
-
+            selectedDay = day;
             showWeeks();
-
-            daySection.style.display = "block";
-            prayerSection.style.display = "none";
-
-            showDays();
+            showPrayers(day);
         });
 
         weekList.appendChild(button);
     }
 }
 
-// نمایش روزهای هفته انتخاب‌شده
-function showDays() {
-    dayList.innerHTML = "";
-    prayerList.innerHTML = "";
-
-    prayerSection.style.display = "none";
-
-    const info = getDisplayedMonthInfo();
-    const offset = (info.firstDay.getDay() + 1) % 7;
-
-    const startDay = Math.max(
-        1,
-        (selectedWeek - 1) * 7 - offset + 1
-    );
-
-    const endDay = Math.min(
-        info.days,
-        selectedWeek * 7 - offset
-    );
-
-    for (let i = startDay; i <= endDay; i++) {
-        const button = document.createElement("button");
-
-        button.textContent = `${getWeekdayName(i)} ${i}`;
-        button.className = "day-button";
-        button.dataset.day = i;
-
-        button.addEventListener("click", () => {
-            showPrayers(i);
-        });
-
-        dayList.appendChild(button);
-    }
-}
-
-// نمایش نمازهای یک روز
+// نمایش نمازهای روز انتخاب‌شده
 function showPrayers(day) {
     prayerSection.style.display = "block";
     prayerList.innerHTML = "";
 
-    document.querySelectorAll(".day-button").forEach(button => {
-        button.classList.remove("active");
-    });
-
-    const activeButton = document.querySelector(
-        `.day-button[data-day="${day}"]`
-    );
-
-    if (activeButton) {
-        activeButton.classList.add("active");
-    }
+    selectedDay = day;
 
     const info = getDisplayedMonthInfo();
 
@@ -501,20 +519,21 @@ function showPrayers(day) {
             year: "numeric"
         }).format(selectedDate);
 
+    // کلید ذخیره‌سازی قبلی حفظ شده است
     const storageKey =
         `prayer-${info.year}-${info.month}-${day}`;
 
     const saved = readStorage(storageKey, []);
 
     const savedPrayers = Array.isArray(saved)
-        ? saved.filter(
-            index =>
-                Number.isInteger(index) &&
-                index >= 0 &&
-                index < prayers.length
+        ? saved.filter(index =>
+            Number.isInteger(index) &&
+            index >= 0 &&
+            index < prayers.length
         )
         : [];
 
+    // ساخت پنج نماز
     prayers.forEach((prayer, index) => {
         const item = document.createElement("div");
         item.className = "prayer-item";
@@ -525,8 +544,13 @@ function showPrayers(day) {
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
         checkbox.checked = savedPrayers.includes(index);
-        checkbox.setAttribute("aria-label", `نماز ${prayer}`);
 
+        checkbox.setAttribute(
+            "aria-label",
+            `نماز ${prayer}`
+        );
+
+        // ثبت تغییر وضعیت نماز
         checkbox.addEventListener("change", () => {
             let current = readStorage(storageKey, []);
 
@@ -548,6 +572,7 @@ function showPrayers(day) {
             );
 
             updateMonthlyStats();
+            updateCalendarDay(day);
         });
 
         item.appendChild(text);
@@ -555,6 +580,8 @@ function showPrayers(day) {
 
         prayerList.appendChild(item);
     });
+
+    updateCalendarDay(day);
 }
 
 // تغییر ماه
@@ -562,27 +589,24 @@ function changeMonth(amount) {
     const info = getDisplayedMonthInfo();
 
     const anchor = new Date(info.firstDay);
-    anchor.setDate(anchor.getDate() + 14);
 
-    anchor.setDate(
-        anchor.getDate() + (amount > 0 ? 35 : -35)
-    );
+    if (amount > 0) {
+        anchor.setDate(info.days + 1);
+    } else {
+        anchor.setDate(0);
+    }
 
     displayedMonth = getMonthInfo(anchor).firstDay;
-
-    selectedWeek = 1;
+    selectedDay = null;
 
     updateMonthTitle();
     showWeeks();
 
-    daySection.style.display = "none";
     prayerSection.style.display = "none";
-
-    dayList.innerHTML = "";
     prayerList.innerHTML = "";
 }
 
-// تغییر ماه قبل و بعد
+// فلش‌های تغییر ماه
 document.getElementById("prev-month").addEventListener("click", () => {
     changeMonth(-1);
 });
@@ -590,6 +614,15 @@ document.getElementById("prev-month").addEventListener("click", () => {
 document.getElementById("next-month").addEventListener("click", () => {
     changeMonth(1);
 });
+
+// ذخیره نماز قضا
+function saveQaza() {
+    localStorage.setItem(
+        "qazaData",
+        JSON.stringify(qazaData)
+    );
+}
+
 
 // ذخیره نماز قضا
 function saveQaza() {
@@ -864,7 +897,10 @@ const duas = [
     { id: "dua-faraj", name: "دعای فرج" },
     { id: "dua-jawshan-kabir", name: "دعای جوشن کبیر" },
     { id: "dua-mujir", name: "دعای مجیر" },
-    { id: "munajat-shabaniyah", name: "مناجات شعبانیه" }
+    { id: "munajat-shabaniyah", name: "مناجات شعبانیه" },
+    { id: "al-yasin", name: "زیارت آل‌یاسین" },
+    { id: "dua-simat", name: "دعای سمات" },
+    { id: "dua-yastasheer", name: "دعای یستشیر" }
 ];
 
 const showDuasButton = document.getElementById("show-duas-button");
