@@ -18,9 +18,9 @@
     --primary-soft: rgba(53, 198, 176, 0.12);
     --primary-border: rgba(53, 198, 176, 0.4);
 
-    --text: #F1FAF9;
-    --text-soft: #A7C2C5;
-    --text-muted: #78999F;
+    --text: #FFFFFF;
+    --text-soft: #FFFFFF;
+    --text-muted: #FFFFFF;
 
     --border: rgba(168, 218, 220, 0.12);
     --danger: #E88D8D;
@@ -662,7 +662,7 @@ select {
 
 /* Calendar Grid */
 
-#week-list.calendar-grid {
+.calendar-grid {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     justify-items: center;
@@ -673,7 +673,7 @@ select {
     overflow: visible;
 }
 
-#week-list .day-button {
+.calendar-grid .day-button {
     width: 36px;
     height: 36px;
     min-height: 36px;
@@ -691,7 +691,7 @@ select {
     transition: background 0.2s ease, border-color 0.2s ease;
 }
 
-#week-list .day-button:hover {
+.calendar-grid .day-button:hover {
     border-color: var(--primary);
     background: var(--primary-soft);
     color: var(--text);
@@ -716,7 +716,7 @@ select {
     color: var(--text);
 }
 
-#week-list .calendar-empty {
+.calendar-grid .calendar-empty {
     width: 36px;
     height: 36px;
 }
@@ -1149,4 +1149,203 @@ select {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
     }
+}
+
+/* =========================
+   Final Visual Adjustments
+========================= */
+
+/* تمام نوشته‌ها سفید باشند */
+body,
+body * {
+    color: #FFFFFF;
+}
+
+/* رنگ نوشته‌های راهنما و placeholder */
+input::placeholder {
+    color: #FFFFFF;
+    opacity: 0.7;
+}
+
+/* نوشته‌های دکمه‌ها و ورودی‌ها */
+button,
+input,
+select {
+    color: #FFFFFF;
+}
+
+/* رنگ نوشته روز انتخاب‌شده */
+#week-list .day-button.active {
+    color: #FFFFFF;
+}
+
+/* رنگ نوشته تیک */
+.prayer-item input[type="checkbox"]:checked::after {
+    color: #FFFFFF;
+}
+
+/* =========================
+   Mobile Layout Improvements
+========================= */
+
+@media (max-width: 600px) {
+
+    /* دعاها و عبادت‌ها زیر هم و تمام‌عرض */
+    .container {
+grid-template-columns: 1fr;
+    }
+
+    .dua-section,
+    .qaza-section {
+        width: 100%;
+        grid-column: 1 / -1;
+        padding: 16px;
+    }
+
+    /* افزایش ملایم اندازه نوشته‌ها */
+    .section-heading h2 {
+        font-size: 15px;
+    }
+
+    .dua-description {
+        min-height: auto;
+        font-size: 13px;
+    }
+
+    #qaza-button,
+    #show-duas-button {
+        font-size: 13px;
+    }
+
+    .dua-toggle {
+        font-size: 14px;
+    }
+
+    .dua-content h3,
+    #qaza-panel h3 {
+        font-size: 15px;
+    }
+
+    #qaza-panel input,
+    #qaza-panel select {
+        font-size: 14px;
+    }
+
+    #qaza-total {
+        font-size: 13px;
+    }
+
+    #add-qaza,
+    #add-fasting,
+    #done-fasting,
+    #add-mustahab {
+        font-size: 13px;
+    }
+
+    .prayer-item {
+        font-size: 14px;
+    }
+
+    .prayer-time-card span {
+        font-size: 11px;
+    }
+
+    .prayer-time-card strong {
+        font-size: 14px;
+    }
+
+    .monthly-strip-info span {
+        font-size: 12px;
+    }
+
+    .monthly-strip-info strong {
+        font-size: 15px;
+    }
+
+    #header-location {
+        font-size: 12px;
+    }
+
+    #open-location {
+        font-size: 12px;
+    }
+}
+
+/* =========================
+   Very Small Screens
+========================= */
+
+@media (max-width: 360px) {
+    .dua-section,
+    .qaza-section {
+        padding: 14px;
+    }
+
+    .section-heading h2 {
+        font-size: 14px;
+    }
+
+    .prayer-time-card span {
+        font-size: 10px;
+    }
+}
+#week-list {
+    touch-action: pan-y;
+}
+/* قاب انیمیشن ورق‌خوردن تقویم */
+.calendar-viewport {
+    width: 100%;
+    overflow: hidden;
+    position: relative;
+    touch-action: pan-y;
+}
+
+.calendar-viewport > #week-list {
+    width: 100%;
+}
+.calendar-viewport {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    touch-action: pan-y;
+}
+
+.calendar-viewport > #week-list,
+.calendar-viewport > .sliding-month {
+    width: 100%;
+}
+
+.calendar-viewport > .sliding-month {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    transform: translateX(100%);
+    z-index: 2;
+}
+
+.calendar-viewport .calendar-grid {
+    flex-shrink: 0;
+}
+/* خوانایی بهتر فهرست دعاها و عبادت‌ها */
+
+.dua-toggle {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.dua-content h3 {
+    font-size: 16px;
+    color: var(--primary);
+}
+
+#mustahab-list .prayer-item span {
+    font-size: 16px;
+    color: var(--text);
+    line-height: 1.8;
+}
+
+#mustahab-list .prayer-item button {
+    font-size: 14px;
 }

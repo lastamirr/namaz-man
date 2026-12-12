@@ -1,6 +1,13 @@
 
 const weekList = document.getElementById("week-list");
 const dayList = document.getElementById("day-list");
+// قاب مخصوص انیمیشن جابه‌جایی ماه‌ها
+const calendarViewport = document.createElement("div");
+calendarViewport.className = "calendar-viewport";
+
+weekList.parentNode.insertBefore(calendarViewport, weekList);
+calendarViewport.appendChild(weekList);
+
 const prayerList = document.getElementById("prayer-list");
 
 const daySection = document.querySelector(".day-section");
@@ -311,7 +318,7 @@ function getMonthInfo(date) {
     const current = getPersianDate(date);
 
     const firstDay = new Date(date);
-    firstDay.setDate(date.getDate() - current.day + 1);
+    firstDay.setDate(firstDay.getDate() - current.day + 1);
 
     let count = 0;
     const checkDate = new Date(firstDay);
@@ -428,24 +435,18 @@ function updateMonthlyStats() {
         `${percentage}%`;
 }
 
-// نمایش تمام روزهای ماه
-function showWeeks() {
-    weekList.innerHTML = "";
-    weekList.classList.add("calendar-grid");
+// ساخت روزهای یک ماه مشخص
+function createMonthGrid(info) {
+    const grid = document.createElement("div");
+    grid.className = "calendar-grid";
 
-    const info = getDisplayedMonthInfo();
-
-    // شروع تقویم از شنبه
     const offset = (info.firstDay.getDay() + 1) % 7;
 
-    // خانه‌های خالی ابتدای ماه
     for (let i = 0; i < offset; i++) {
         const emptyCell = document.createElement("span");
-
         emptyCell.className = "calendar-empty";
         emptyCell.setAttribute("aria-hidden", "true");
-
-        weekList.appendChild(emptyCell);
+        grid.appendChild(emptyCell);
     }
 
     const today = getPersianDate(new Date());
@@ -454,7 +455,8 @@ function showWeeks() {
         today.year === info.year &&
         today.month === info.month;
 
-    // ساخت دایره‌های روزهای ماه
+    const displayedInfo = getDisplayedMonthInfo();
+
     for (let day = 1; day <= info.days; day++) {
         const button = document.createElement("button");
 
@@ -465,12 +467,10 @@ function showWeeks() {
 
         button.setAttribute("aria-label", `روز ${day}`);
 
-        // مشخص‌کردن امروز
         if (isCurrentMonth && today.day === day) {
             button.classList.add("today");
         }
 
-        // وضعیت نمازهای ثبت‌شده
         const completed = getCompletedPrayerCount(
             info.year,
             info.month,
@@ -483,22 +483,42 @@ function showWeeks() {
             button.classList.add("partially-completed");
         }
 
-        // روز انتخاب‌شده
-        if (selectedDay === day) {
+        if (
+            selectedDay === day &&
+            info.year === displayedInfo.year &&
+            info.month === displayedInfo.month
+        ) {
             button.classList.add("active");
         }
 
-        // انتخاب روز
         button.addEventListener("click", () => {
+            if (
+                info.year !== displayedInfo.year ||
+                info.month !== displayedInfo.month
+            ) {
+                return;
+            }
+
             selectedDay = day;
             showWeeks();
             showPrayers(day);
         });
 
-        weekList.appendChild(button);
+        grid.appendChild(button);
     }
+
+    return grid;
 }
 
+// نمایش ماه فعلی
+function showWeeks() {
+    weekList.innerHTML = "";
+
+    const info = getDisplayedMonthInfo();
+    const grid = createMonthGrid(info);
+
+    weekList.appendChild(grid);
+}
 // نمایش نمازهای روز انتخاب‌شده
 function showPrayers(day) {
     prayerSection.style.display = "block";
@@ -591,9 +611,9 @@ function changeMonth(amount) {
     const anchor = new Date(info.firstDay);
 
     if (amount > 0) {
-        anchor.setDate(info.days + 1);
+        anchor.setDate(anchor.getDate() + info.days);
     } else {
-        anchor.setDate(0);
+        anchor.setDate(anchor.getDate() - 1);
     }
 
     displayedMonth = getMonthInfo(anchor).firstDay;
@@ -606,23 +626,128 @@ function changeMonth(amount) {
     prayerList.innerHTML = "";
 }
 
-// فلش‌های تغییر ماه
-document.getElementById("prev-month").addEventListener("click", () => {
-    changeMonth(-1);
+
+// انیمیشن ورق‌خوردن ماه با حرکت انگشت
+let dragStartX = 0;
+let dragStartY = 0;
+let isDraggingMonth = false;
+let isPointerDown = false;
+let nextMonthGrid = null;
+let currentMonthGrid = null;
+
+calendarViewport.addEventListener("pointerdown", (event) => {
+    if (event.pointerType === "mouse" && event.button !== 0) return;
+isPointerDown = true;
+    dragStartX = event.clientX;
+    dragStartY = event.clientY;
+    isDraggingMonth = false;
 });
 
-document.getElementById("next-month").addEventListener("click", () => {
-    changeMonth(1);
+calendarViewport.addEventListener("pointermove", (event) => {
+    if (!isPointerDown) return;
+    const deltaX = event.clientX - dragStartX;
+    const deltaY = event.clientY - dragStartY;
+
+    if (
+        !isDraggingMonth &&
+        Math.abs(deltaX) > 10 &&
+        Math.abs(deltaX) > Math.abs(deltaY) * 1.2
+    ) {
+        isDraggingMonth = true;
+
+        const info = getDisplayedMonthInfo();
+        const anchor = new Date(info.firstDay);
+
+        if (deltaX > 0) {
+            anchor.setDate(0);
+        } else {
+            anchor.setDate(info.days + 1);
+        }
+
+        const adjacentInfo = getMonthInfo(anchor);
+
+        currentMonthGrid = weekList.querySelector(".calendar-grid");
+
+        nextMonthGrid = createMonthGrid(adjacentInfo);
+        nextMonthGrid.classList.add("sliding-month");
+
+        calendarViewport.appendChild(nextMonthGrid);
+
+        currentMonthGrid.classList.add("sliding-month");
+    }
+
+    if (!isDraggingMonth) return;
+
+    const width = calendarViewport.clientWidth;
+    const direction = deltaX > 0 ? 1 : -1;
+
+    currentMonthGrid.style.transform =
+        `translateX(${deltaX}px)`;
+
+    nextMonthGrid.style.transform =
+        `translateX(${deltaX - direction * width}px)`;
 });
 
-// ذخیره نماز قضا
-function saveQaza() {
-    localStorage.setItem(
-        "qazaData",
-        JSON.stringify(qazaData)
-    );
-}
+calendarViewport.addEventListener("pointerup", (event) => { isPointerDown = false;
+    if (!isDraggingMonth) return;
 
+    const deltaX = event.clientX - dragStartX;
+    const width = calendarViewport.clientWidth;
+
+    const completed = Math.abs(deltaX) > width * 0.25;
+
+    if (completed) {
+        const direction = deltaX > 0 ? 1 : -1;
+
+        currentMonthGrid.style.transition = "transform 0.25s ease";
+        nextMonthGrid.style.transition = "transform 0.25s ease";
+
+        currentMonthGrid.style.transform =
+            `translateX(${direction * width}px)`;
+
+        nextMonthGrid.style.transform = "translateX(0)";
+
+        setTimeout(() => {
+    changeMonth(direction);
+
+    if (nextMonthGrid) {
+        nextMonthGrid.remove();
+    }
+
+    currentMonthGrid = null;
+    nextMonthGrid = null;
+}, 250);
+    } else {
+        currentMonthGrid.style.transition = "transform 0.2s ease";
+        nextMonthGrid.style.transition = "transform 0.2s ease";
+
+        currentMonthGrid.style.transform = "translateX(0)";
+        nextMonthGrid.style.transform = "translateX(100%)";
+
+        setTimeout(() => {
+            nextMonthGrid.remove();
+            currentMonthGrid.style.transform = "";
+            currentMonthGrid.style.transition = "";
+            currentMonthGrid.classList.remove("sliding-month");
+        }, 200);
+    }
+
+    isDraggingMonth = false;
+});
+
+calendarViewport.addEventListener("pointercancel", () => { isPointerDown = false;
+    if (nextMonthGrid) {
+        nextMonthGrid.remove();
+    }
+
+    if (currentMonthGrid) {
+        currentMonthGrid.style.transform = "";
+        currentMonthGrid.style.transition = "";
+        currentMonthGrid.classList.remove("sliding-month");
+    }
+
+    isDraggingMonth = false;
+});
 
 // ذخیره نماز قضا
 function saveQaza() {
