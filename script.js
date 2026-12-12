@@ -1025,7 +1025,8 @@ const duas = [
     { id: "munajat-shabaniyah", name: "مناجات شعبانیه" },
     { id: "al-yasin", name: "زیارت آل‌یاسین" },
     { id: "dua-simat", name: "دعای سمات" },
-    { id: "dua-yastasheer", name: "دعای یستشیر" }
+   { id: "dua-yastasheer", name: "دعای یستشیر" },
+{ id: "dua-rajab", name: "دعای ماه رجب (یا من أرجوه)" }
 ];
 
 const showDuasButton = document.getElementById("show-duas-button");
